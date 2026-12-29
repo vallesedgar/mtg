@@ -2,7 +2,13 @@
 
 [Open Mana Vault](https://vallesedgar.github.io/mtg/) · [Import a desktop backup](https://vallesedgar.github.io/mtg/#import)
 
-This is the browser build of Mana Vault. It uses the desktop React screens and deck rules with IndexedDB storage. The site starts empty. Data stays in this browser profile and clearing site data removes it.
+This is the browser build of Mana Vault. It uses the desktop React screens and deck rules with IndexedDB storage. Your personal collection starts empty. Browser edits stay in this profile and clearing site data removes them.
+
+## Jason’s cards
+
+[Open Jason’s collection](https://vallesedgar.github.io/mtg/?vault=jason) or [download the CSV](./jason-cards.csv). This is a snapshot of the owned cards in [Jason’s public Card Binder](https://gutelfuldead.github.io/mtg/) from December 28, 2026. It contains 19,756 copies across 9,546 printings, including 774 foils. Decks and proxy marks are excluded. Card metadata comes from [Scryfall](https://scryfall.com/docs/api/bulk-data).
+
+The first visit loads `jason-cards.json.gz` into a separate browser database. Subsequent visits preserve local edits. Use **My collection** to return to your own inventory. Neither collection syncs to the original binder.
 
 ## Bring your collection
 
