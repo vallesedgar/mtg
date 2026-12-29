@@ -23,7 +23,6 @@ The backup includes regular, foil and proxy inventory, prices, decks with sidebo
 - Search and filter the collection, view details, add Scryfall printings, remove copies and export CSV files.
 - Open Deck Forge to create and edit decks, assign commanders, manage locks and sideboards, review legality and simulate hands.
 - Use Commander Lab, Bracket Check, local Deck Checker reports, Insights, Graph Lab, Sets and Duplicates. Refresh Commander rules when stale. Scryfall searches, card art and rules updates require internet access.
-- Use the desktop application for the AI assistant, camera scanning, AI explanations, external deck checks, public share links, and the Java opponent. Matchup Lab and Deck Assistant link to the desktop application on localhost.
 
 ## Hosting
 
