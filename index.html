@@ -158,7 +158,7 @@ function saveInfo(){clearTimeout(infoT);infoT=setTimeout(()=>{idbSet('info',INFO
 
 /* ---------- GitHub sync ---------- */
 const SYNC_KEY='mana-vault.mtg.sync',FILE='card-binder.json';
-let SY=null;try{SY=JSON.parse(localStorage.getItem(SYNC_KEY)||'null');if(SY&&SY.branch){delete SY.branch;SY.sha=null}}catch(e){}
+let SY=null;try{SY=JSON.parse(localStorage.getItem(SYNC_KEY)||'null');}catch(e){}
 function saveSY(){try{SY?localStorage.setItem(SYNC_KEY,JSON.stringify(SY)):localStorage.removeItem(SYNC_KEY)}catch(e){}}
 function isDirty(){try{return localStorage.getItem('mana-vault.mtg.dirty')==='1'}catch(e){return false}}
 function setDirty(v){try{v?localStorage.setItem('mana-vault.mtg.dirty','1'):localStorage.removeItem('mana-vault.mtg.dirty')}catch(e){}}
@@ -209,9 +209,9 @@ function fromFile(o){
   const cards=f?o.cards.map(a=>{const r={};f.forEach((k,i)=>r[k]=a[i]);r.foil=!!r.foil;r.inDeck=!!r.inDeck;return r}):o.cards;
   const valid=c=>typeof c?.name==='string'&&c.name.trim()&&Number.isSafeInteger(c.qty)&&c.qty>0;
   if(!cards.every(valid)||!o.decks.every(d=>typeof d?.name==='string'&&typeof d.id==='string'&&Array.isArray(d.cards)&&d.cards.every(valid)))throw new Error('Invalid cards or decks.');
-  const details={};
+  const details=Object.create(null);
   for(const c of o.details||[]){
-    if(typeof c.name!=='string'||!Array.isArray(c.color_identity)||!c.color_identity.every(x=>WUBRG.includes(x)))continue;
+    if(typeof c.name!=='string'||typeof c.type_line!=='string'||!Array.isArray(c.color_identity)||!c.color_identity.every(x=>WUBRG.includes(x)))continue;
     const info=cardInfo(c);
     if(!String(info.img).startsWith('https://cards.scryfall.io/'))info.img='';
     if(Number.isFinite(info.mv)&&info.mv>=0)details[key(c.name)]=info;
@@ -271,6 +271,7 @@ async function connect(owner,repo,token){
   repo=repo.replace(/\.git$/,'');
   if(!owner||!repo||!token)throw new Error('Fill in your username, the repo name and the token.');
   const prev=SY;SY={owner,repo,token,sha:null};
+  if((owner+'/'+repo).toLowerCase()==='vallesedgar/mtg')SY.branch='gh-pages';
   try{
     const r=await gh('/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo));
     if(!r.ok)throw ghErr(r);

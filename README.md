@@ -74,7 +74,7 @@ When public data has been published, every device that opens the site loads `car
 
 Once connected:
 
-- Changes are committed to `card-binder.json` on `main` about 3 seconds after they're made, or immediately when the page is hidden.
+- Changes are committed to `card-binder.json` on `gh-pages` about 3 seconds after they're made, or immediately when the page is hidden.
 - The latest copy is pulled when the page opens or regains focus.
 - If the file changed both locally and in GitHub, the app asks which copy to keep. The other copy remains in commit history.
 - The token is stored only in that browser's `localStorage` and is never written to the repo. Revoke it on GitHub at any time. When it expires, make a new one, then disconnect and reconnect.
@@ -87,7 +87,7 @@ Devices that aren't connected read the copy published by GitHub Pages, which upd
 
 ## Hosting
 
-GitHub Pages serves `index.html` from the `main` branch, `/(root)` folder (**Settings → Pages**). Free accounts require the repo to be public. Every sync commit triggers a Pages rebuild; that's expected and harmless.
+GitHub Pages serves `index.html` from the `gh-pages` branch, `/(root)` folder (**Settings → Pages**). Free accounts require the repo to be public. Update `main` for development and merge it into `gh-pages` to publish changes. Preserve any newer `card-binder.json` on the publishing branch.
 
 ## Troubleshooting
 
@@ -107,7 +107,7 @@ This section is the contract for reading or changing the data without the app.
 
 ### Reading the data
 
-Fetch `https://raw.githubusercontent.com/vallesedgar/mtg/main/card-binder.json`. No auth is needed. The initial file has empty arrays and a null savedAt.
+Fetch `https://raw.githubusercontent.com/vallesedgar/mtg/gh-pages/card-binder.json`. No auth is needed. The initial file has empty arrays and a null savedAt.
 
 ### `card-binder.json` format (version 2)
 
@@ -170,7 +170,7 @@ import json, urllib.request
 from collections import Counter
 
 d = json.load(urllib.request.urlopen(
-    "https://raw.githubusercontent.com/vallesedgar/mtg/main/card-binder.json"))
+    "https://raw.githubusercontent.com/vallesedgar/mtg/gh-pages/card-binder.json"))
 key = lambda n: " ".join(n.split(" // ")[0].split()).lower()
 rows = [dict(zip(d["cardFields"], r)) for r in d["cards"]]
 owned, claimed = Counter(), Counter()
@@ -186,7 +186,7 @@ Use `POST https://api.scryfall.com/cards/collection` with up to 75 identifiers p
 
 ### Writing the data
 
-- Write through the GitHub contents API: `PUT /repos/vallesedgar/mtg/contents/card-binder.json` with the current file `sha`, a commit message, and base64 content. Read the latest `sha` first; a stale one returns 409.
+- Write through the GitHub contents API: `PUT /repos/vallesedgar/mtg/contents/card-binder.json` with `branch: "gh-pages"`, the current file `sha` from that branch, a commit message, and base64 content. Read the latest `sha` first; a stale one returns 409.
 - Keep the version 2 format exactly, including `cardFields` order, and update `savedAt` to the current time so devices notice the change.
 - To **add a deck**, append to `decks` with a new unique `id`, `"source": "pasted"`, and `proxy: false` on each card. Don't use `"source": "manabox"`, or the next CSV import will delete the deck.
 - Don't edit `cards` by hand unless you mean to; the next CSV import replaces them.
