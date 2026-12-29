@@ -8,7 +8,9 @@ This browser build of Mana Vault uses the desktop React screens and deck rules w
 
 The main collection includes 19,756 cards across 9,546 printings, including 774 foils, from [Jason’s public Card Binder](https://gutelfuldead.github.io/mtg/) as of December 28, 2026. [Download the original inventory CSV](./jason-cards.csv). Card metadata comes from [Scryfall](https://scryfall.com/docs/api/bulk-data).
 
-[Deck Forge](https://vallesedgar.github.io/mtg/#/forge) opens on **All decks**. The 90 imported lists reference 5,949 of the owned copies by exact printing and finish. The source has no format or commander assignments. Lists with at least 100 cards start as Commander, shorter lists as Casual. Set the format and commander in the editor. Gallery cover art alone does not designate a commander.
+[Deck Forge](https://vallesedgar.github.io/mtg/#/forge) opens on **All decks**. The 90 imported lists reference 5,949 owned copies by exact printing and finish. Choose **Commander** for 29 preconstructed decks and five custom builds. See the [commander selections and deck notes](./COMMANDERS.md) for the three unfinished lists, display cards and color identity checks.
+
+On an existing installation, a one-time update fills empty commander slots on unchanged imported decks when the selected cards are still owned and in the main deck. It preserves manual choices, locked decks and deletions.
 
 The first visit merges the snapshot into any existing browser inventory once, preserving personal deck links and local edits. This does not sync changes to the original binder or desktop database.
 
