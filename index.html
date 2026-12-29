@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Card Binder</title>
+<title>Mana Vault · Card Binder</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +32,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 18px 10px;border-bottom:1px solid var(--line)}
 .top h1{font:700 1.5rem/1.1 var(--serif);margin:0;letter-spacing:-.01em}
-.sync{font-size:.8rem;color:var(--muted)}
+.sync{text-align:right;font-size:.8rem;color:var(--muted)}
 main{max-width:720px;margin:0 auto;padding:16px 14px 104px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs button{flex:1;border:0;background:none;padding:12px 4px 14px;font-weight:500;color:var(--muted);border-top:3px solid transparent}
@@ -64,7 +64,12 @@ h2{font:700 1.35rem/1.2 var(--serif);margin:4px 0 4px}
 .btn.armed{background:var(--missing);border-color:var(--missing);color:var(--surface)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .empty{padding:28px 20px;text-align:center;color:var(--muted)}
-.empty p{margin:0 0 14px}
+.empty p{margin:0 auto 18px;max-width:32em}
+.empty h2{color:var(--ink);font-size:1.8rem;margin:12px 0}
+.empty .actions{justify-content:center}
+input[type=file]{max-width:100%}
+a{color:var(--accent)}
+.vault-mark{width:54px;height:54px;color:var(--accent)}
 textarea,.field{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px}
 textarea{min-height:180px;font-size:.88rem;line-height:1.4}
 label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 6px}
@@ -114,7 +119,7 @@ code{font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:4px}
 </style>
 </head>
 <body>
-<header class="top"><h1>Card binder</h1><span class="sync" id="sync" aria-live="polite"></span></header>
+<header class="top"><h1>Mana Vault</h1><span class="sync" id="sync" aria-live="polite"></span></header>
 <p class="banner" id="banner" hidden aria-live="polite"></p>
 <main id="app"></main>
 <nav class="tabs" id="tabs" aria-label="Sections">
@@ -133,12 +138,12 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 let S={cards:[],decks:[],importedAt:null};
 let INFO={};
-let view={name:'collection',deck:null};
+let view={name:location.hash==='#import'?'import':'collection',deck:null};
 let ui={q:'',dq:'',filter:'all',colors:new Set(),type:'',limit:150,open:null,pending:null,importErr:'',newDeck:false,deckErr:'',edit:false,delArm:false,copyText:null,sortBy:'status',backup:null,backupErr:'',conflict:null,siteConflict:null,syncErr:'',connecting:false};
 
 /* ---------- storage (IndexedDB on this device) ---------- */
 let idbP=null,canSave=true;
-function idb(){if(!idbP)idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('cardbinder',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return idbP}
+function idb(){if(!idbP)idbP=new Promise((res,rej)=>{try{const r=indexedDB.open('mana-vault.mtg',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return idbP}
 async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 function setSync(t){document.getElementById('sync').textContent=t}
@@ -152,14 +157,14 @@ function save(fromRemote){
 function saveInfo(){clearTimeout(infoT);infoT=setTimeout(()=>{idbSet('info',INFO).catch(()=>{})},500)}
 
 /* ---------- GitHub sync ---------- */
-const SYNC_KEY='cardbinder.sync',FILE='card-binder.json';
+const SYNC_KEY='mana-vault.mtg.sync',FILE='card-binder.json';
 let SY=null;try{SY=JSON.parse(localStorage.getItem(SYNC_KEY)||'null');if(SY&&SY.branch){delete SY.branch;SY.sha=null}}catch(e){}
 function saveSY(){try{SY?localStorage.setItem(SYNC_KEY,JSON.stringify(SY)):localStorage.removeItem(SYNC_KEY)}catch(e){}}
-function isDirty(){try{return localStorage.getItem('cardbinder.dirty')==='1'}catch(e){return false}}
-function setDirty(v){try{v?localStorage.setItem('cardbinder.dirty','1'):localStorage.removeItem('cardbinder.dirty')}catch(e){}}
+function isDirty(){try{return localStorage.getItem('mana-vault.mtg.dirty')==='1'}catch(e){return false}}
+function setDirty(v){try{v?localStorage.setItem('mana-vault.mtg.dirty','1'):localStorage.removeItem('mana-vault.mtg.dirty')}catch(e){}}
 let syncing=false,again=false,pushT=null;
-function getSiteSaved(){try{return localStorage.getItem('cardbinder.siteSavedAt')}catch(e){return null}}
-function setSiteSaved(v){try{localStorage.setItem('cardbinder.siteSavedAt',v)}catch(e){}}
+function getSiteSaved(){try{return localStorage.getItem('mana-vault.mtg.siteSavedAt')}catch(e){return null}}
+function setSiteSaved(v){try{localStorage.setItem('mana-vault.mtg.siteSavedAt',v)}catch(e){}}
 function syncStatus(t){setSync(t||(SY?(isDirty()?'Changes waiting to sync':'Synced to GitHub'):isDirty()?'Saved on this device only':getSiteSaved()?'Loaded from your site':'Saved on this device'))}
 // Without sync connected, read the copy published next to this page (no token needed).
 let siteChecked=0;
@@ -200,8 +205,18 @@ function toFile(){return JSON.stringify({app:'card-binder',version:2,savedAt:new
 function fromFile(o){
   if(!o||!Array.isArray(o.cards)||!Array.isArray(o.decks))throw new Error('That is not Card Binder data.');
   const f=o.cardFields;
+  if(f&&(!Array.isArray(f)||f.some(k=>!PK.includes(k))))throw new Error('Invalid card fields.');
   const cards=f?o.cards.map(a=>{const r={};f.forEach((k,i)=>r[k]=a[i]);r.foil=!!r.foil;r.inDeck=!!r.inDeck;return r}):o.cards;
-  return {cards,decks:o.decks,importedAt:o.importedAt||null,savedAt:o.savedAt||null};
+  const valid=c=>typeof c?.name==='string'&&c.name.trim()&&Number.isSafeInteger(c.qty)&&c.qty>0;
+  if(!cards.every(valid)||!o.decks.every(d=>typeof d?.name==='string'&&typeof d.id==='string'&&Array.isArray(d.cards)&&d.cards.every(valid)))throw new Error('Invalid cards or decks.');
+  const details={};
+  for(const c of o.details||[]){
+    if(typeof c.name!=='string'||!Array.isArray(c.color_identity)||!c.color_identity.every(x=>WUBRG.includes(x)))continue;
+    const info=cardInfo(c);
+    if(!String(info.img).startsWith('https://cards.scryfall.io/'))info.img='';
+    if(Number.isFinite(info.mv)&&info.mv>=0)details[key(c.name)]=info;
+  }
+  return {cards,decks:o.decks,details,importedAt:o.importedAt||null,savedAt:o.savedAt||null};
 }
 async function readRemote(){
   const r=await gh(cpath());if(r.status===404)return null;if(!r.ok)throw ghErr(r);
@@ -434,7 +449,18 @@ function infoBlock(k){
 /* ---------- views ---------- */
 function renderCollection(){
   const IX=index();
-  if(!S.cards.length&&!S.decks.length)return '<h2>Collection</h2><div class="sheet empty"><p>Your collection is empty. Export it from ManaBox as a CSV, then import it here.</p><button class="btn primary" data-act="go" data-v="import">Import collection</button></div>';
+  if(!S.cards.length&&!S.decks.length)return `
+    <section class="sheet empty">
+      <svg class="vault-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+        <rect x="9" y="11" width="32" height="44" rx="5" transform="rotate(-13 25 33)"/>
+        <rect x="23" y="9" width="32" height="44" rx="5" fill="var(--surface)" transform="rotate(9 39 31)"/>
+        <path d="m41 19 6 13-10 11-6-13z" fill="currentColor"/>
+      </svg>
+      <h2>Card Binder</h2>
+      <p>Bring in your collection to see which cards are free, which decks share copies, and what you still need.</p>
+      <div class="actions"><button class="btn primary" data-act="go" data-v="import">Import collection</button><button class="btn" data-act="go" data-v="decks">Build a deck</button></div>
+      <div class="note">Accepts Mana Vault JSON and ManaBox CSV.</div>
+    </section>`;
   let items;
   if(ui.filter==='needed'){
     items=[...IX.demand.entries()].filter(([k])=>!isBasic(k)).map(([k,v])=>{const own=IX.owned.get(k)?.qty||0,u=used(IX,k);return {k,name:v.name,own,u,need:u-own,proxied:v.list.every(x=>x.proxy)}}).filter(x=>x.need>0);
@@ -470,7 +496,7 @@ function renderCollection(){
       const rows=IX.owned.get(x.k)?.rows||[];
       if(rows.length){h+='<h3>Printings</h3><div class="wrap"><table>'+rows.map(r=>'<tr><td>'+r.qty+'×</td><td>'+esc([r.set,r.num&&'#'+r.num].filter(Boolean).join(' '))+(r.foil?' foil':'')+'</td><td>'+esc([r.cond,r.lang].filter(Boolean).join(', '))+'</td><td>'+esc(r.binder)+'</td></tr>').join('')+'</table></div>'}
       const dl=IX.demand.get(x.k)?.list||[];
-      h+='<h3>Decks</h3>'+(dl.length?'<div class="wrap"><table>'+dl.map(d=>'<tr><td>'+d.qty+'×</td><td><button class="back" style="margin:0" data-act="deck" data-id="'+d.id+'">'+esc(d.name)+'</button>'+(d.proxy?' (proxy)':'')+'</td></tr>').join('')+'</table></div>':'<div class="note">Not in any deck.</div>');
+      h+='<h3>Decks</h3>'+(dl.length?'<div class="wrap"><table>'+dl.map(d=>'<tr><td>'+d.qty+'×</td><td><button class="back" style="margin:0" data-act="deck" data-id="'+esc(d.id)+'">'+esc(d.name)+'</button>'+(d.proxy?' (proxy)':'')+'</td></tr>').join('')+'</table></div>':'<div class="note">Not in any deck.</div>');
       h+='</div>';
     }
     h+='</div>';
@@ -482,21 +508,21 @@ function renderCollection(){
 function deckColors(d){const s=new Set();for(const c of d.cards){const i=INFO[key(c.name)];if(i)for(const x of i.ci)s.add(x)}return WUBRG.filter(c=>s.has(c)).join('')}
 function renderDecks(){
   const IX=index();
-  let h='<h2>Decks</h2><p class="lead">Decks from ManaBox come in with your CSV. You can also paste a list from anywhere.</p>';
+  let h='<h2>Decks</h2><p class="lead">Import decks from Mana Vault or ManaBox, or paste a deck list.</p>';
   if(ui.newDeck){
     h+='<div class="panel"><label for="dname">Deck name</label><input class="field" id="dname" placeholder="e.g. Poodle Queen">'+
       '<label for="dlist">Deck list</label><textarea id="dlist" placeholder="1 Sol Ring&#10;1 Command Tower&#10;…&#10;&#10;ManaBox, Moxfield and Archidekt text exports all work."></textarea>'+
       (ui.deckErr?'<p class="err">'+esc(ui.deckErr)+'</p>':'')+
       '<div class="actions"><button class="btn primary" data-act="adddeck">Add deck</button><button class="btn" data-act="canceldeck">Cancel</button></div></div>';
   }else h+='<div class="actions"><button class="btn primary" data-act="newdeck">New deck</button></div>';
-  if(!S.decks.length)return h+(ui.newDeck?'':'<div class="sheet empty"><p>No decks yet. Import your ManaBox CSV, or paste a list.</p></div>');
+  if(!S.decks.length)return h+(ui.newDeck?'':'<div class="sheet empty"><p>No decks yet. Import your collection or paste a list.</p></div>');
   h+='<input class="search" id="dsearch" type="search" placeholder="Search '+S.decks.length+' decks" value="'+esc(ui.dq)+'" autocomplete="off" style="margin-bottom:12px">';
   const dq=ui.dq.trim().toLowerCase(),list=S.decks.filter(d=>!dq||d.name.toLowerCase().includes(dq)).sort((a,b)=>a.name.localeCompare(b.name));
   if(!list.length)return h+'<div class="sheet empty"><p>No decks match.</p></div>';
   h+='<div class="sheet">';
   for(const d of list){
     const t=tally(d,IX),miss=t.short+t.missing,cmd=d.cards.find(c=>c.commander);
-    h+='<button class="row" data-act="deck" data-id="'+d.id+'"><span class="main"><span class="name">'+esc(d.name)+' '+pips(deckColors(d))+'</span><div class="sub">'+(cmd?esc(cmd.name)+'. ':'')+(d.source==='manabox'?'From ManaBox, ':'Pasted, ')+t.total+' cards'+(miss?', '+miss+' missing':'')+(t.proxy?', '+t.proxy+' proxies':'')+'</div>'+bar(t,true)+'</span></button>';
+    h+='<button class="row" data-act="deck" data-id="'+esc(d.id)+'"><span class="main"><span class="name">'+esc(d.name)+' '+pips(deckColors(d))+'</span><div class="sub">'+(cmd?esc(cmd.name)+'. ':'')+(d.source==='vault'?'Mana Vault, ':d.source==='manabox'?'ManaBox, ':'Pasted, ')+t.total+' cards'+(miss?', '+miss+' missing':'')+(t.proxy?', '+t.proxy+' proxies':'')+'</div>'+bar(t,true)+'</span></button>';
   }
   return h+'</div>';
 }
@@ -553,7 +579,19 @@ function cardRow(c,d,IX){
     (open?'<div class="detail">'+infoBlock(k)+'</div>':'')+'</div>';
 }
 function renderImport(){
-  let h='<h2>Import</h2><p class="lead">In ManaBox, export your whole collection as a CSV, then pick that file here. Decks in ManaBox come in automatically. Importing again replaces the collection and those decks; decks you pasted here and your proxy marks stay.</p>';
+  let h='<h2>Mana Vault &amp; backups</h2><p class="lead">In Mana Vault, go to Your Collection → Export → Download Binder JSON. Choose that file below to load a copy of your cards and decks.</p><div class="panel">';
+  if(ui.backup){
+    const copies=ui.backup.cards.reduce((n,c)=>n+c.qty,0);
+    h+='<p style="margin-top:0"><strong>'+fmt(copies)+' owned copies · '+fmt(ui.backup.decks.length)+' decks</strong></p>'+
+      '<p>Loading replaces all cards and decks in this browser. Save a backup first to keep your edits.</p>'+
+      (SY?'<p class="err">Sync is on. Loading also uploads this collection to '+esc(SY.owner+'/'+SY.repo)+'. Disconnect below to keep it on this device.</p>':'')+
+      '<div class="actions"><button class="btn primary" data-act="confirmbackup">'+(SY?'Load and sync':'Load binder')+'</button><button class="btn" data-act="cancelbackup">Cancel</button></div>';
+  }else{
+    h+='<label style="margin-top:0" for="bfile">Mana Vault or Card Binder JSON</label><input id="bfile" type="file" accept=".json,application/json">'+(ui.backupErr?'<p class="err">'+esc(ui.backupErr)+'</p>':'');
+  }
+  if(S.cards.length||S.decks.length)h+='<div class="actions"><button class="btn" data-act="export">Save backup file</button></div>';
+  h+='<p class="note" style="margin-bottom:0">'+(SY?'GitHub sync is enabled.':'Your binder stays in this browser unless you enable GitHub sync.')+' Missing card details are looked up on Scryfall. Changes here do not update Mana Vault.</p></div>';
+  h+='<h2>ManaBox CSV</h2><p class="lead">In ManaBox, export your whole collection as a CSV, then pick that file here. Decks in ManaBox come in automatically. Importing again replaces the collection and those decks; decks you pasted here and your proxy marks stay.</p>';
   if(S.cards.length){
     const miss=missingInfo().size;
     h+='<div class="panel"><strong>'+fmt(S.cards.reduce((s,r)=>s+r.qty,0))+' cards</strong> in your collection'+(S.importedAt?', imported '+new Date(S.importedAt).toLocaleDateString():'')+'.'+
@@ -577,7 +615,7 @@ function renderImport(){
     const gp=pagesRepo();
     if(getSiteSaved())h+='<p class="note">This device is showing the copy published with your site. It can view everything, but edits stay on this device until you connect.</p>';
     h+='<p class="lead">Keep your collection, decks and proxy marks the same on every device. They’re saved as <code>card-binder.json</code> next to this page in its GitHub repo. Do this once on each device.</p><div class="panel">'+
-      '<p class="note" style="margin-top:0">If the repo is public, anyone who looks can see your card list and decks.</p>'+
+      '<p class="note" style="margin-top:0">This Pages repository is public. Sync publishes your collection and deck lists in Git history. Leave sync off to keep your binder local.</p>'+
       '<ol class="steps">'+
       '<li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a fine-grained token</a>. Under Repository access pick <strong>Only select repositories</strong> and choose this site’s repo. Under Permissions, set <strong>Contents</strong> to <strong>Read and write</strong>. Pick an expiration, then generate it and copy it.</li>'+
       '<li>Fill in the fields below and connect.</li></ol>'+
@@ -585,16 +623,10 @@ function renderImport(){
       '<label for="ghrepo">Repository name</label><input class="field" id="ghrepo" value="'+esc(gp.repo)+'" placeholder="card-binder" autocomplete="off" autocapitalize="off" spellcheck="false">'+
       '<label for="ghtoken">Token</label><input class="field" id="ghtoken" type="password" placeholder="github_pat_…" autocomplete="off">'+
       (ui.syncErr?'<p class="err">'+esc(ui.syncErr)+'</p>':'')+
-      '<div class="actions" style="margin-bottom:0"><button class="btn primary" data-act="connect"'+(ui.connecting?' disabled':'')+'>'+(ui.connecting?'Connecting…':'Connect')+'</button></div>'+
+      '<div class="actions" style="margin-bottom:0"><button class="btn primary" data-act="connect"'+(ui.connecting?' disabled':'')+'>'+(ui.connecting?'Connecting…':'Connect and sync')+'</button></div>'+
       '<p class="note" style="margin-bottom:0">The token is stored only in this browser and only unlocks this one repo. Since that repo also holds the site, keep the token private. You can revoke it on GitHub anytime.</p></div>';
   }
-  h+='<h2 style="margin-top:22px">Backup</h2><p class="lead">Everything is saved in this browser only. Save a backup file to move your decks and proxy marks to another device, or to keep them safe.</p><div class="panel">';
-  if(ui.backup){
-    h+='<p style="margin-top:0">Backup has <strong>'+fmt(ui.backup.cards.length)+'</strong> collection rows and <strong>'+fmt(ui.backup.decks.length)+'</strong> decks. Loading it replaces everything here.</p><div class="actions" style="margin-bottom:0"><button class="btn primary" data-act="confirmbackup">Load backup</button><button class="btn" data-act="cancelbackup">Cancel</button></div>';
-  }else{
-    h+='<div class="actions" style="margin-top:0"><button class="btn" data-act="export">Save backup file</button></div><label for="bfile">Load a backup file</label><input id="bfile" type="file" accept=".json,application/json">'+(ui.backupErr?'<p class="err">'+esc(ui.backupErr)+'</p>':'');
-  }
-  return h+'</div><p class="note" style="margin-top:18px">Card details and images come from Scryfall. Not affiliated with Wizards of the Coast.</p>';
+  return h+'<p class="note" style="margin-top:18px">Card details and images come from Scryfall. Not affiliated with Wizards of the Coast.</p>';
 }
 function pagesRepo(){
   const m=location.hostname.match(/^([^.]+)\.github\.io$/i);if(!m)return {owner:'',repo:''};
@@ -714,7 +746,10 @@ document.getElementById('app').addEventListener('click',e=>{
   else if(act==='keepremote'){const c=ui.conflict;ui.conflict=null;applyRemote(c);SY.syncedAt=Date.now();saveSY();syncStatus()}
   else if(act==='cancelbackup'){ui.backup=null;render()}
   else if(act==='confirmbackup'){
-    const o=ui.backup;ui.backup=null;S={cards:o.cards,decks:o.decks,importedAt:o.importedAt||null};save();go('collection');fetchInfo();
+    const o=ui.backup;ui.backup=null;ui.pending=null;
+    INFO={...INFO,...o.details};saveInfo();
+    Object.assign(ui,{q:'',filter:'all',colors:new Set(),type:''});
+    S={cards:o.cards,decks:o.decks,importedAt:o.importedAt||null};save();go('collection');fetchInfo();
   }
 });
 

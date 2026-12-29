@@ -1,19 +1,27 @@
-# Card Binder
+# Mana Vault · Card Binder
 
-A single-page tracker for a Magic: The Gathering collection and the decks built from it. It imports a ManaBox CSV export, shows which cards are owned, which are already committed to decks, and which are missing or proxied. It syncs everything through this repo.
+[Open Card Binder](https://vallesedgar.github.io/mtg/) · [Import a binder](https://vallesedgar.github.io/mtg/#import)
 
-- **Live site:** https://gutelfuldead.github.io/mtg/
-- **Data file:** [`card-binder.json`](card-binder.json), raw at `https://raw.githubusercontent.com/gutelfuldead/mtg/main/card-binder.json`
-- **Card data source:** [Scryfall API](https://scryfall.com/docs/api), looked up in the browser and cached per device
+This is the GitHub Pages companion to the local Mana Vault collection manager, forked from [Card Binder by gutelfuldead](https://github.com/gutelfuldead/mtg). It tracks owned cards, copies shared between decks, proxies and missing cards.
 
-> This repo is public, so the collection and deck lists in `card-binder.json` are publicly readable.
+## Load your Mana Vault collection
+
+1. In the local Mana Vault app, open **Your Collection → Export → Download Binder JSON**.
+2. Choose **Open Card Binder** and select the JSON file under **Mana Vault & backups**.
+3. Check the number of copies and decks. **Load binder** replaces the current browser copy. Use **Save backup file** first if you want to keep browser edits.
+
+The snapshot includes owned printings and finishes, main decks, commanders and proxy flags. Sideboards, prices, notes and credentials are omitted. Proxies do not increase owned counts. A deck has one proxy flag per card name. If a deck mixes genuine and proxy copies of a card, that name is marked as proxied.
+
+The local app keeps its own SQLite database. Edits here are independent. Repeat the export to refresh the binder. The site starts empty, saves in this browser and uses Scryfall for missing card details and images. Move a backup between devices to avoid publishing personal data.
+
+**GitHub sync is optional.** Connecting to this public repository publishes your cards and deck lists in commit history. Leave sync off for a local-only binder.
 
 ## Repository contents
 
 | File | Purpose |
 |---|---|
 | `index.html` | The entire app: HTML, CSS and JavaScript in one file. No build step and no dependencies apart from Google Fonts. |
-| `card-binder.json` | The synced collection and decks. Written by the app through the GitHub API, and read by anyone with the raw URL. |
+| `card-binder.json` | Empty by default. Optional GitHub sync writes public data here. |
 | `README.md` | This file. |
 
 ## Using the app
@@ -56,10 +64,10 @@ Rows with `Proxy = true` count toward their deck but not toward the collection.
 
 ## Sync between devices
 
-Every device that opens the site loads `card-binder.json` automatically and can view everything. To **edit** from a device and have the changes reach the others, connect that device once:
+When public data has been published, every device that opens the site loads `card-binder.json` automatically and can view everything. To **edit** from a device and have the changes reach the others, connect that device once:
 
 1. Create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new):
-   - **Repository access:** Only select repositories, then `gutelfuldead/mtg`
+   - **Repository access:** Only select repositories, then `vallesedgar/mtg`
    - **Repository permissions:** Contents set to **Read and write** (GitHub adds Metadata: Read-only automatically)
    - Everything else: No access
 2. On the site, go to **Import → Sync with GitHub**. The username and repo are prefilled, so paste the token and tap **Connect**.
@@ -75,7 +83,7 @@ Devices that aren't connected read the copy published by GitHub Pages, which upd
 
 ### Backups
 
-**Import → Backup → Save backup file** downloads the same JSON format as `card-binder.json`. Loading a backup replaces everything on that device, and on GitHub too if the device is connected.
+**Import → Mana Vault & backups → Save backup file** downloads the same JSON format as `card-binder.json`. Loading a backup replaces everything on that device, and on GitHub too if the device is connected.
 
 ## Hosting
 
@@ -99,7 +107,7 @@ This section is the contract for reading or changing the data without the app.
 
 ### Reading the data
 
-Fetch `https://raw.githubusercontent.com/gutelfuldead/mtg/main/card-binder.json`. No auth is needed. The file is about 1.3 MB.
+Fetch `https://raw.githubusercontent.com/vallesedgar/mtg/main/card-binder.json`. No auth is needed. The initial file has empty arrays and a null savedAt.
 
 ### `card-binder.json` format (version 2)
 
@@ -153,7 +161,7 @@ Version 1 files, from older backups, have the same top-level shape but `cards` i
 - **Claimed copies** of a name: the sum of `qty` for that name across **all** decks.
 - **Free (spare) copies:** owned minus claimed. Cards that aren't committed to any deck are the ones with free copies above 0.
 - **Basic lands** (`Plains`, `Island`, `Swamp`, `Mountain`, `Forest`, `Wastes`, and `Snow-Covered` versions) are treated as unlimited and never flagged as missing.
-- The file holds **no color, type or mana value data** apart from the optional cached `t`. Look those up on Scryfall using `sid`, or by name.
+- Mana Vault JSON can include a `details` array of public Scryfall card attributes for the browser cache and marks its decks with `source: "vault"`. Browser backups and GitHub sync omit this cache.
 
 Example for finding spare cards:
 
@@ -162,7 +170,7 @@ import json, urllib.request
 from collections import Counter
 
 d = json.load(urllib.request.urlopen(
-    "https://raw.githubusercontent.com/gutelfuldead/mtg/main/card-binder.json"))
+    "https://raw.githubusercontent.com/vallesedgar/mtg/main/card-binder.json"))
 key = lambda n: " ".join(n.split(" // ")[0].split()).lower()
 rows = [dict(zip(d["cardFields"], r)) for r in d["cards"]]
 owned, claimed = Counter(), Counter()
@@ -178,7 +186,7 @@ Use `POST https://api.scryfall.com/cards/collection` with up to 75 identifiers p
 
 ### Writing the data
 
-- Write through the GitHub contents API: `PUT /repos/gutelfuldead/mtg/contents/card-binder.json` with the current file `sha`, a commit message, and base64 content. Read the latest `sha` first; a stale one returns 409.
+- Write through the GitHub contents API: `PUT /repos/vallesedgar/mtg/contents/card-binder.json` with the current file `sha`, a commit message, and base64 content. Read the latest `sha` first; a stale one returns 409.
 - Keep the version 2 format exactly, including `cardFields` order, and update `savedAt` to the current time so devices notice the change.
 - To **add a deck**, append to `decks` with a new unique `id`, `"source": "pasted"`, and `proxy: false` on each card. Don't use `"source": "manabox"`, or the next CSV import will delete the deck.
 - Don't edit `cards` by hand unless you mean to; the next CSV import replaces them.
