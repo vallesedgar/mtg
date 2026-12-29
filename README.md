@@ -2,13 +2,15 @@
 
 [Open Mana Vault](https://vallesedgar.github.io/mtg/) · [Import a desktop backup](https://vallesedgar.github.io/mtg/#import)
 
-This is the browser build of Mana Vault. It uses the desktop React screens and deck rules with IndexedDB storage. Your personal collection starts empty. Browser edits stay in this profile and clearing site data removes them.
+This browser build of Mana Vault uses the desktop React screens and deck rules with IndexedDB storage. Browser edits stay in this profile and clearing site data removes them.
 
-## Jason’s cards
+## Collection and Deck Forge
 
-[Open Jason’s collection](https://vallesedgar.github.io/mtg/?vault=jason) or [download the CSV](./jason-cards.csv). This is a snapshot of the owned cards in [Jason’s public Card Binder](https://gutelfuldead.github.io/mtg/) from December 28, 2026. It contains 19,756 copies across 9,546 printings, including 774 foils. Decks and proxy marks are excluded. Card metadata comes from [Scryfall](https://scryfall.com/docs/api/bulk-data).
+The main collection includes 19,756 cards across 9,546 printings, including 774 foils, from [Jason’s public Card Binder](https://gutelfuldead.github.io/mtg/) as of December 28, 2026. [Download the original inventory CSV](./jason-cards.csv). Card metadata comes from [Scryfall](https://scryfall.com/docs/api/bulk-data).
 
-The first visit loads `jason-cards.json.gz` into a separate browser database. Subsequent visits preserve local edits. Use **My collection** to return to your own inventory. Neither collection syncs to the original binder.
+[Deck Forge](https://vallesedgar.github.io/mtg/#/forge) opens on **All decks**. The 90 imported lists reference 5,949 of the owned copies by exact printing and finish. The source has no format or commander assignments. Lists with at least 100 cards start as Commander, shorter lists as Casual. Set the format and commander in the editor. Gallery cover art alone does not designate a commander.
+
+The first visit merges the snapshot into any existing browser inventory once, preserving personal deck links and local edits. This does not sync changes to the original binder or desktop database.
 
 ## Bring your collection
 
